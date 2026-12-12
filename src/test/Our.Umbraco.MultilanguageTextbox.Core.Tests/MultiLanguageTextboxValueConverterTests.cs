@@ -37,6 +37,11 @@ public class MultiLanguageTextboxValueConverterTests
     public void PropertyValueType_Is_String() =>
         Assert.That(CreateConverter("nl-NL").GetPropertyValueType(CreatePropertyType()), Is.EqualTo(typeof(string)));
 
+    // The converted text depends on the viewed culture while the property is invariant: never cache it.
+    [Test]
+    public void PropertyCacheLevel_Is_None() =>
+        Assert.That(CreateConverter("nl-NL").GetPropertyCacheLevel(CreatePropertyType()), Is.EqualTo(PropertyCacheLevel.None));
+
     [TestCase("nl-NL", "Hallo")]
     [TestCase("en-US", "Hello")]
     public void Returns_Text_Of_Current_Culture(string culture, string expected) =>

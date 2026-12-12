@@ -57,6 +57,17 @@ public class MultiLanguageTextboxValueConverter : PropertyValueConverterBase
     /// <inheritdoc />
     public override Type GetPropertyValueType(IPublishedPropertyType propertyType) => typeof(string);
 
+    /// <summary>
+    /// Gets the property cache level: <see cref="PropertyCacheLevel.None"/>.
+    /// </summary>
+    /// <param name="propertyType">The property type.</param>
+    /// <returns><see cref="PropertyCacheLevel.None"/>.</returns>
+    /// <remarks>
+    /// The property is invariant, but the converted text depends on the culture being viewed. Any cached value could be
+    /// served to a request or read in another culture, so the value is never cached.
+    /// </remarks>
+    public override PropertyCacheLevel GetPropertyCacheLevel(IPublishedPropertyType propertyType) => PropertyCacheLevel.None;
+
     /// <inheritdoc />
     public override bool? IsValue(object? value, PropertyValueLevel level)
     {
