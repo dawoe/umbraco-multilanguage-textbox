@@ -17,9 +17,7 @@
     <Project Path="code/Our.Umbraco.MultilanguageTextbox.UI/Our.Umbraco.MultilanguageTextbox.UI.csproj" />
   </Folder>
   <Folder Name="/test-sites/">
-    <Project Path="../test-sites/Website-V18/Website-V18.csproj">
-      <Build Solution="Release|*" Project="false" />
-    </Project>
+    <Project Path="../test-sites/Website-V18/Website-V18.csproj" />
   </Folder>
   <Folder Name="/test/" />
 </Solution>
