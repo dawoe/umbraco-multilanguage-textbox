@@ -49,7 +49,7 @@ jobs:
         working-directory: src/
 
       - name: Test
-        run: dotnet test -c ${{ env.BUILD_CONFIG }} --no-restore --no-build
+        run: dotnet test -c ${{ env.BUILD_CONFIG }} --no-restore --no-build /p:CollectCoverage=true /p:CoverletOutputFormat=cobertura
         working-directory: src/
 
       # No --no-build: pack at solution level fails with NETSDK1085 (a referenced project invokes Build).

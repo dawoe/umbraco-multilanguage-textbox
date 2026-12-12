@@ -21,5 +21,6 @@
   </Folder>
   <Folder Name="/test/">
     <Project Path="test/Our.Umbraco.MultilanguageTextbox.Core.Tests/Our.Umbraco.MultilanguageTextbox.Core.Tests.csproj" />
+    <Project Path="test/Our.Umbraco.MultilanguageTextbox.Integration.Tests/Our.Umbraco.MultilanguageTextbox.Integration.Tests.csproj" />
   </Folder>
 </Solution>
