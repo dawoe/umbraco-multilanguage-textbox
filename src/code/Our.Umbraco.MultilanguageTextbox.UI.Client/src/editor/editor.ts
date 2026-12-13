@@ -23,12 +23,16 @@ import {
 } from '@umbraco-cms/backoffice/validation';
 import type { HTMLElementConstructor } from '@umbraco-cms/backoffice/extension-api';
 
-export interface MultilanguageTextboxValueItem {
-    culture: string;
-    text: string;
-}
+import {
+    getText,
+    hasAnyText,
+    missingMandatoryLanguages,
+    parseValue,
+    setText,
+    type MultilanguageTextboxValue,
+} from './value.ts';
 
-export type MultilanguageTextboxValue = Array<MultilanguageTextboxValueItem>;
+export type { MultilanguageTextboxValue, MultilanguageTextboxValueItem } from './value.ts';
 
 const FormControlElement: HTMLElementConstructor<
     UmbFormControlMixinElement<MultilanguageTextboxValue | undefined>
@@ -114,14 +118,11 @@ export default class MultilanguageTextboxEditorUIElement
     }
 
     #hasAnyValue(): boolean {
-        const value = this.value as MultilanguageTextboxValue | undefined;
-        return (value ?? []).some((v) => (v.text ?? '').trim().length > 0);
+        return hasAnyText(parseValue(this.value));
     }
 
     #missingMandatoryLanguages(): UmbLanguageDetailModel[] {
-        return this._languages.filter(
-            (l) => l.isMandatory && this.#getTextFor(l.unique).trim().length === 0,
-        );
+        return missingMandatoryLanguages(this._languages, parseValue(this.value));
     }
 
     #missingMandatoryLanguagesMessage(): string {
@@ -130,22 +131,14 @@ export default class MultilanguageTextboxEditorUIElement
     }
 
     #getTextFor(culture: string): string {
-        const value = this.value as MultilanguageTextboxValue | undefined;
-        return value?.find((v) => v.culture === culture)?.text ?? '';
+        return getText(parseValue(this.value), culture);
     }
 
     #onInput(culture: string, e: Event) {
         const target = e.target as HTMLInputElement | HTMLTextAreaElement;
         const text = target.value ?? '';
 
-        const current = (this.value as MultilanguageTextboxValue | undefined) ?? [];
-        const next: MultilanguageTextboxValue = [...current];
-        const idx = next.findIndex((v) => v.culture === culture);
-        if (idx >= 0) {
-            next[idx] = { culture, text };
-        } else {
-            next.push({ culture, text });
-        }
+        const next = setText(parseValue(this.value), culture, text);
 
         this.value = next;
         this.dispatchEvent(new UmbChangeEvent());
