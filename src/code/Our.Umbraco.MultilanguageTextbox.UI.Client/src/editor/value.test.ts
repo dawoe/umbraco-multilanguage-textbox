@@ -5,6 +5,7 @@ import {
     missingMandatoryLanguages,
     parseValue,
     setText,
+    toStoredValue,
     type LanguageInfo,
     type MultilanguageTextboxValue,
 } from './value';
@@ -90,5 +91,41 @@ describe('missingMandatoryLanguages', () => {
             { culture: 'nl-NL', text: '  ' },
         ];
         expect(missingMandatoryLanguages(languages, value).map((l) => l.unique)).toEqual(['nl-NL']);
+    });
+});
+
+describe('toStoredValue', () => {
+    it('toStoredValue_All_Empty_Is_Undefined', () => {
+        expect(toStoredValue([])).toBeUndefined();
+        expect(
+            toStoredValue([
+                { culture: 'en-US', text: '' },
+                { culture: 'nl-NL', text: '' },
+            ]),
+        ).toBeUndefined();
+    });
+
+    it('toStoredValue_All_Whitespace_Is_Undefined', () => {
+        expect(
+            toStoredValue([
+                { culture: 'en-US', text: '   ' },
+                { culture: 'nl-NL', text: '\t\n' },
+                { culture: 'fr-BE', text: '' },
+            ]),
+        ).toBeUndefined();
+    });
+
+    it('toStoredValue_Keeps_Value_With_Text', () => {
+        const value: MultilanguageTextboxValue = [
+            { culture: 'en-US', text: 'Hello' },
+            { culture: 'nl-NL', text: '' },
+            { culture: 'fr-BE', text: '  ' },
+        ];
+        expect(toStoredValue(value)).toBe(value);
+        expect(value).toEqual([
+            { culture: 'en-US', text: 'Hello' },
+            { culture: 'nl-NL', text: '' },
+            { culture: 'fr-BE', text: '  ' },
+        ]);
     });
 });

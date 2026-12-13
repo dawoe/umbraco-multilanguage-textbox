@@ -32,6 +32,24 @@ text as a string.
 
 Check API clients that compare the value with `""`: treat `null` and `""` alike.
 
+### Nothing is stored when every language is empty
+
+- Before: clearing every language in the editor saved an array of empty texts, such as
+  `[{"culture":"en-US","text":""},{"culture":"nl-NL","text":""}]`.
+- Now: when no language has text (every field empty or only spaces), the editor stores no value at all, the same as
+  a property that was never filled in. As soon as one language has text, the value is stored as before, empty
+  languages included.
+
+Content saved earlier is not changed until it is edited and saved again. On the site and in the Delivery API both
+forms already behave the same (no value), so only code that reads the raw stored value (for example the Management
+API or the database) sees a difference: treat a missing value and an array of empty texts alike.
+
+### Read-only fields
+
+When the current user may read but not change the property (for example a granular property value permission with
+read but not write), the editor now shows every language's field read-only and ignores input. Before, the fields were not marked read-only
+and could still be typed in when reached with the keyboard.
+
 ### Invalid stored JSON no longer throws
 
 A stored value that is not valid JSON used to throw while rendering the view. It now renders as `""`, has no value

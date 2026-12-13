@@ -59,6 +59,14 @@ export function hasAnyText(value: MultilanguageTextboxValue): boolean {
     return value.some((v) => (v.text ?? '').trim().length > 0);
 }
 
+/**
+ * The value to store: `undefined` (nothing) when no language has text (empty or only whitespace), otherwise the value
+ * unchanged, so an all-empty editor does not save an array of empty texts.
+ */
+export function toStoredValue(value: MultilanguageTextboxValue): MultilanguageTextboxValue | undefined {
+    return hasAnyText(value) ? value : undefined;
+}
+
 export function missingMandatoryLanguages<T extends LanguageInfo = LanguageInfo>(
     languages: T[],
     value: MultilanguageTextboxValue,

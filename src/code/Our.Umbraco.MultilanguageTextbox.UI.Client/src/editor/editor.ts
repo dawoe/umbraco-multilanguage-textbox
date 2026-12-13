@@ -29,6 +29,7 @@ import {
     missingMandatoryLanguages,
     parseValue,
     setText,
+    toStoredValue,
     type MultilanguageTextboxValue,
 } from './value.ts';
 
@@ -55,6 +56,13 @@ export default class MultilanguageTextboxEditorUIElement
     /** Set by the parent property element when the property is marked as mandatory. */
     @property({ type: Boolean })
     public mandatory = false;
+
+    /**
+     * Set by the parent property element when the current user may read but not change the property (for example a
+     * granular property value permission without write). The fields are shown read-only and input changes nothing.
+     */
+    @property({ type: Boolean, reflect: true })
+    public readonly = false;
 
     /** Set by the parent property element to override the default mandatory message. */
     @property({ type: String })
@@ -104,18 +112,10 @@ export default class MultilanguageTextboxEditorUIElement
         );
     }
 
-    override willUpdate(changed: Map<string | number | symbol, unknown>): void {
-        super.willUpdate(changed);
-        if (
-            changed.has('mandatory') ||
-            changed.has('value') ||
-            changed.has('_isMandatoryLanguageRequired') ||
-            changed.has('_languages')
-        ) {
-            // Re-run validators so the parent form is notified when state changes.
-            (this as unknown as { _runValidators: () => void })._runValidators?.();
-        }
-    }
+    // No re-validation call is needed here: UmbFormControlMixin re-runs every validator in its updated() callback
+    // after each Lit update, and everything the validators read (value, mandatory, _isMandatoryLanguageRequired,
+    // _languages) is a Lit property or state. The mixin documents its protected _runValidators() as only needed for
+    // validator inputs that do not trigger a Lit update.
 
     #hasAnyValue(): boolean {
         return hasAnyText(parseValue(this.value));
@@ -135,12 +135,13 @@ export default class MultilanguageTextboxEditorUIElement
     }
 
     #onInput(culture: string, e: Event) {
+        if (this.readonly) return;
+
         const target = e.target as HTMLInputElement | HTMLTextAreaElement;
         const text = target.value ?? '';
 
-        const next = setText(parseValue(this.value), culture, text);
-
-        this.value = next;
+        // Nothing is stored when no language has text left.
+        this.value = toStoredValue(setText(parseValue(this.value), culture, text));
         this.dispatchEvent(new UmbChangeEvent());
     }
 
@@ -184,6 +185,7 @@ export default class MultilanguageTextboxEditorUIElement
                               id=${id}
                               .value=${value}
                               ?required=${required}
+                              ?readonly=${this.readonly}
                               @input=${(e: Event) => this.#onInput(language.unique, e)}
                           ></uui-textarea>
                       `
@@ -192,6 +194,7 @@ export default class MultilanguageTextboxEditorUIElement
                               id=${id}
                               .value=${value}
                               ?required=${required}
+                              ?readonly=${this.readonly}
                               @input=${(e: Event) => this.#onInput(language.unique, e)}
                           ></uui-input>
                       `}

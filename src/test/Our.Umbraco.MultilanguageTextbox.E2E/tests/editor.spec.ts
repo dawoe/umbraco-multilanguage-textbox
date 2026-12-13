@@ -1,5 +1,11 @@
-import { expect, type Locator, type Page } from '@playwright/test';
-import { test, type ApiHelpers } from '@umbraco-cms/acceptance-test-helpers';
+import { expect, type BrowserContext, type Locator, type Page } from '@playwright/test';
+import {
+	ConstantHelper,
+	test,
+	UiHelpers,
+	UserGroupBuilder,
+	type ApiHelpers,
+} from '@umbraco-cms/acceptance-test-helpers';
 import { randomUUID } from 'crypto';
 
 // The Multilanguage Textbox property editor in the document workspace (logged in through auth.setup.ts).
@@ -36,11 +42,17 @@ function field(page: Page, alias: string, languageName: string): Locator {
 		.locator('uui-input, uui-textarea');
 }
 
+/**
+ * Opens a document and waits until the workspace has its data in the editors (not only the fields rendered) before a
+ * test types: typing straight after the fields appeared occasionally lost one culture's text before Save. Every
+ * document opened here (the seeded one and the own ones) holds requiredLanguages en-US "Required EN".
+ */
 async function openDocument(page: Page, id: string): Promise<void> {
 	await page.goto(`/umbraco/section/content/workspace/document/edit/${id}`);
 	await expect(property(page, 'title').locator(EDITOR).locator('uui-input')).toHaveCount(LANGUAGES.length, {
 		timeout: 30_000,
 	});
+	await expect(field(page, 'requiredLanguages', 'English')).toHaveJSProperty('value', 'Required EN');
 }
 
 /** Creates an unpublished mltbTestPage document with these values; returns its id. */
@@ -59,16 +71,20 @@ async function createDocument(umbracoApi: ApiHelpers, name: string, values: Reco
 	return id;
 }
 
-/** Clicks Save and waits for the document update to succeed. */
+/**
+ * Clicks Save and waits for the document update (whatever its status, at most 15 s), then asserts it succeeded, so a
+ * failed or hung Save names its status or the wait instead of ending in the test timeout.
+ */
 async function save(page: Page, id: string): Promise<void> {
 	const saved = page.waitForResponse(
 		(response) =>
 			response.request().method() === 'PUT' &&
-			response.url().endsWith(`/umbraco/management/api/v1/document/${id}`) &&
-			response.status() === 200,
+			response.url().endsWith(`/umbraco/management/api/v1/document/${id}`),
+		{ timeout: 15_000 },
 	);
 	await page.getByTestId('workspace-action:Umb.WorkspaceAction.Document.Save').click();
-	await saved;
+	const response = await saved;
+	expect(response.ok(), `Save answered ${response.status()} ${response.statusText()}`).toBe(true);
 }
 
 /** The stored value of a property, read through the Management API, sorted by culture. */
@@ -76,6 +92,12 @@ async function stored(umbracoApi: ApiHelpers, id: string, alias: string): Promis
 	const document = await umbracoApi.document.get(id);
 	const value: Text[] = document.values.find((v: { alias: string }) => v.alias === alias)?.value ?? [];
 	return [...value].sort((a, b) => a.culture.localeCompare(b.culture));
+}
+
+/** The raw stored value of a property (null when the document has no value for it), read through the Management API. */
+async function storedRaw(umbracoApi: ApiHelpers, id: string, alias: string): Promise<unknown> {
+	const document = await umbracoApi.document.get(id);
+	return document.values.find((v: { alias: string }) => v.alias === alias)?.value ?? null;
 }
 
 const sorted = (values: Text[]) => [...values].sort((a, b) => a.culture.localeCompare(b.culture));
@@ -170,6 +192,29 @@ test.describe('own document', () => {
 		await expect(field(page, 'legacy', 'Dutch')).toHaveJSProperty('value', '');
 		await expect(field(page, 'legacy', 'French')).toHaveJSProperty('value', 'Legacy E2E FR');
 	});
+
+	test('clearing_every_language_stores_nothing', async ({ page, umbracoApi }) => {
+		const typed = { 'en-US': 'Clear me EN', 'nl-NL': 'Wis mij NL', 'fr-BE': 'Efface-moi FR' };
+		for (const { culture, name } of LANGUAGES) {
+			await field(page, 'title', name).locator('input').fill(typed[culture]);
+		}
+		await save(page, documentId);
+		await expect.poll(() => stored(umbracoApi, documentId, 'title')).toEqual(sorted(texts(typed)));
+
+		// Clear every language (the last one to only spaces, which counts as empty) and save again.
+		await field(page, 'title', 'English').locator('input').fill('');
+		await field(page, 'title', 'Dutch').locator('input').fill('');
+		await field(page, 'title', 'French').locator('input').fill('   ');
+		await save(page, documentId);
+
+		// Nothing is stored: no value for title, not an array of empty texts.
+		await expect.poll(() => storedRaw(umbracoApi, documentId, 'title')).toBeNull();
+
+		await page.reload();
+		for (const { name } of LANGUAGES) {
+			await expect(field(page, 'title', name)).toHaveJSProperty('value', '');
+		}
+	});
 });
 
 test.describe('own document without the mandatory property', () => {
@@ -235,5 +280,107 @@ test.describe('own document with a missing mandatory language', () => {
 		await expect(validationMessage(page, 'mandatoryText')).not.toHaveText(/\S/);
 
 		expect(await umbracoApi.document.isDocumentPublished(documentId)).toBe(false);
+	});
+});
+
+test.describe('user without write access to the property', () => {
+	const USER_GROUP = 'MLTB E2E read-only title';
+	const USER_NAME = 'MLTB E2E read-only user';
+	const USER_EMAIL = 'mltb-e2e-readonly@example.com';
+	let context: BrowserContext | undefined;
+	let page: Page;
+
+	test.beforeEach(async ({ umbracoApi, browser, baseURL }) => {
+		await umbracoApi.userGroup.ensureNameNotExists(USER_GROUP);
+
+		// A group that may read and update documents and every property value, except mltbTestPage > title, whose
+		// granular property value permission is read without write.
+		const documentType = await umbracoApi.documentType.getByName(DOCUMENT_TYPE);
+		const titleProperty = documentType.properties.find((p: { alias: string }) => p.alias === 'title');
+		expect(titleProperty?.id).toBeTruthy();
+		const userGroup = new UserGroupBuilder()
+			.withName(USER_GROUP)
+			.addSection(ConstantHelper.sectionAliases.content)
+			.withDocumentRootAccess(true)
+			.withHasAccessToAllLanguages(true)
+			.addFallbackPermission()
+			.withReadDocumentPermission(true)
+			.withUpdateDocumentPermission(true)
+			.withReadPropertyValueDocumentPermission(true)
+			.withWritePropertyValueDocumentPermission(true)
+			.done()
+			.addPermissions()
+			.addPropertyValuePermission()
+			.withDocumentTypeId(documentType.id)
+			.withPropertyTypeId(titleProperty.id)
+			.addVerbs()
+			.withReadPropertyValueDocumentPermission(true)
+			.withWritePropertyValueDocumentPermission(false)
+			.done()
+			.done()
+			.done()
+			.build();
+		const userGroupId = await umbracoApi.userGroup.create(userGroup);
+
+		// A user in only that group, with a password generated for this test run. Umbraco does not delete a user that
+		// has logged in (CannotDeleteUserWithLoginHistory), so afterEach disables it and a later run enables it again.
+		const password = `${randomUUID()}-Aa1!`;
+		const existing = await umbracoApi.user.getByName(USER_NAME);
+		let userId: string;
+		if (existing) {
+			userId = existing.id;
+			expect((await umbracoApi.user.enable([userId])).ok(), 'enable user').toBe(true);
+			expect((await umbracoApi.user.setUserGroups([userId], [userGroupId])).ok(), 'set user groups').toBe(true);
+		} else {
+			userId = await umbracoApi.user.createDefaultUser(USER_NAME, USER_EMAIL, [userGroupId]);
+		}
+		const passwordSet = await umbracoApi.user.updatePassword(userId, password);
+		expect(passwordSet.ok(), `change-password answered ${passwordSet.status()}`).toBe(true);
+
+		// Log in as that user in a fresh browser context (no admin storage state).
+		context = await browser.newContext({ baseURL, ignoreHTTPSErrors: true, storageState: undefined });
+		page = await context.newPage();
+		const umbracoUi = new UiHelpers(page);
+		await umbracoUi.goToBackOffice();
+		await umbracoUi.login.enterEmail(USER_EMAIL);
+		await umbracoUi.login.enterPassword(password);
+		await umbracoUi.login.clickLoginButton();
+		await expect(page.locator('umb-backoffice-header')).toBeVisible({ timeout: 30_000 });
+
+		await openDocument(page, (await umbracoApi.document.getByName(SEEDED_DOCUMENT)).id);
+	});
+
+	test.afterEach(async ({ umbracoApi }) => {
+		await context?.close();
+		context = undefined;
+		// Delete the user; Umbraco refuses once it has logged in, then it is disabled (no further logins).
+		const user = await umbracoApi.user.getByName(USER_NAME);
+		if (user && !(await umbracoApi.user.delete(user.id)).ok()) {
+			expect((await umbracoApi.user.disable([user.id])).ok(), 'disable user').toBe(true);
+		}
+		await umbracoApi.userGroup.ensureNameNotExists(USER_GROUP);
+	});
+
+	test('read_only_fields_cannot_be_edited', async () => {
+		await expect(property(page, 'title').locator(EDITOR)).toHaveAttribute('readonly', '');
+
+		for (const [name, text] of [
+			['English', 'Hello'],
+			['Dutch', 'Hallo'],
+			['French', 'Bonjour'],
+		]) {
+			const titleField = field(page, 'title', name);
+			await expect(titleField, name).toHaveAttribute('readonly', '');
+			await expect(titleField.locator('input'), name).toHaveAttribute('readonly', '');
+
+			// Typing into the field changes nothing. (Focused, not clicked: in read-only mode an #overlay element covers
+			// the field and takes the pointer events.)
+			await titleField.locator('input').focus();
+			await page.keyboard.type(' typed');
+			await expect(titleField, name).toHaveJSProperty('value', text);
+		}
+
+		// Another property of the same document, without a granular permission, stays editable.
+		await expect(field(page, 'intro', 'English')).not.toHaveAttribute('readonly', '');
 	});
 });
