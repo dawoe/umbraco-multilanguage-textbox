@@ -8,8 +8,8 @@ An Umbraco property editor that shows one text field per language of the site. E
 language in one property, and your views or the Delivery API return the text of the language being viewed. A typical
 use is the alt text of an image in the media library, which has no language variants of its own.
 
-Supports **Umbraco 18.x** (.NET 10). For Umbraco 17 use the 17.x package (branch `v17/develop`), for Umbraco 13 the
-13.x package (branch `v13/develop`).
+Supports **Umbraco 19.x** (.NET 11). For Umbraco 18 use the 18.x package (branch `v18/develop`), for Umbraco 17 the
+17.x package (branch `v17/develop`), for Umbraco 13 the 13.x package (branch `v13/develop`).
 
 ![The editor with a field per language](images/property-editor.jpg)
 
@@ -53,6 +53,10 @@ See the [documentation](docs/README.md):
 - [Upgrading](docs/upgrading.md)
 
 ## Changelog
+
+### 19.0.0
+
+- Support for Umbraco 19 (.NET 11)
 
 ### 18.1.0
 
