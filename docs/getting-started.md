@@ -1,10 +1,10 @@
 # Getting started
 
-This guide takes an Umbraco 18 site to a working Multilanguage Textbox.
+This guide takes an Umbraco 19 site to a working Multilanguage Textbox.
 
 ## Requirements
 
-- Umbraco 18.x on .NET 10. For Umbraco 17 or 13, use the package version with the same major number (see
+- Umbraco 19.x on .NET 11. For Umbraco 18, 17 or 13, use the package version with the same major number (see
   [Which version do I need?](README.md#which-version-do-i-need)).
 - The languages of the site under **Settings**, **Languages**. The editor shows one field for every language there,
   so a site usually has more than one.
