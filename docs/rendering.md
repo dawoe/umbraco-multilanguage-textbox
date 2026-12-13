@@ -76,6 +76,11 @@ language variants, but the property still returns the text of the language of th
 }
 ```
 
+Here `image` is a picker of one media item. In Umbraco 19 that is the **Single Media Picker** data type
+(`Umbraco.MediaPicker.Single`): the **Media Picker** data type (`Umbraco.MediaPicker3`) always picks several items,
+so `Value<IPublishedContent>("image")` returns `null` for it. With a Media Picker, read the list instead:
+`Model.Value<IEnumerable<IPublishedContent>>("image")?.FirstOrDefault()`.
+
 On an English page this renders the English alt text, on a Dutch page the Dutch one, and an empty `alt` attribute
 when the image has no alt text in the language of the page.
 

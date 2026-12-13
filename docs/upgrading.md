@@ -32,8 +32,9 @@ they are: a language with `""` has no text, so `Value<string>()` returns `""` an
 
 ## 19.0.0
 
-The package now targets Umbraco 19 and .NET 11: update the site to Umbraco 19 first, then the package to 19.x. For
-Umbraco 18 keep the 18.x package. Nothing else changes: the stored value, the aliases, the data type configuration,
+The package now targets Umbraco 19 and .NET 11. Update Umbraco to 19 (and the project to .NET 11) and the package
+to 19.x in the same change: the 18.x package only installs on Umbraco 18 and the 19.x package only on Umbraco 19, so
+updating one without the other fails to restore. For Umbraco 18 keep the 18.x package. Nothing else changes: the stored value, the aliases, the data type configuration,
 the rendering, `HasValue()` and the Delivery API output are the same as in 18.1.0.
 
 ## 18.1.0
