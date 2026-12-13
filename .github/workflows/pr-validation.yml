@@ -30,7 +30,7 @@ jobs:
       - name: Setup dotnet
         uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: '10.x'
+          dotnet-version: '11.x'
 
       # One script per step: a failing .ps1 only sets $LASTEXITCODE, and the next script's exit code would overwrite it.
       - name: Self-test documentation link checker

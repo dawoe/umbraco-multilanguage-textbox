@@ -92,8 +92,8 @@ function Assert-Entry($id, $path) {
     }
 }
 
-Assert-Entry $coreId "lib/net10.0/$coreId.dll"
-Assert-Entry $uiId "lib/net10.0/$uiId.dll"
+Assert-Entry $coreId "lib/net11.0/$coreId.dll"
+Assert-Entry $uiId "lib/net11.0/$uiId.dll"
 Assert-Entry $uiId "${clientPrefix}umbraco-package.json"
 Assert-Entry $uiId "${clientPrefix}entry-point.js"
 
