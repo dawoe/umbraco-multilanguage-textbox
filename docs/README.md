@@ -9,12 +9,14 @@ It supports **Umbraco 18.x** on **.NET 10**.
 
 ## Which version do I need?
 
-Each major version of the package fits the Umbraco major with the same number.
+The package exists for Umbraco 13, 17 and 18, each with the same major version number. There is no package for
+Umbraco 14, 15 or 16.
 
 | Your Umbraco version | Package version | Documentation |
 |---|---|---|
 | 18.x | 18.x | This documentation |
 | 17.x | 17.x | [README for 17.x](https://github.com/dawoe/umbraco-multilanguage-textbox/blob/v17/develop/README.md) |
+| 14.x, 15.x, 16.x | none | |
 | 13.x | 13.x | [README for 13.x](https://github.com/dawoe/umbraco-multilanguage-textbox/blob/v13/develop/README.md) |
 
 ## Where to start

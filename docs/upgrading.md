@@ -6,9 +6,10 @@ so existing data types and content keep working without a migration.
 
 ## From Umbraco 13
 
-When you upgrade a site from Umbraco 13, update the package to the version with the same major number as your new
-Umbraco version (see [Which version do I need?](README.md#which-version-do-i-need)). The package runs no migration and
-you do not need to recreate data types or re-enter content.
+When you upgrade a site from Umbraco 13, update the package to the version for your new Umbraco version: 17.x for
+Umbraco 17, 18.x for Umbraco 18. There is no package for Umbraco 14, 15 or 16 (see
+[Which version do I need?](README.md#which-version-do-i-need)). The package runs no migration and you do not need to
+recreate data types or re-enter content.
 
 ### Two kinds of data type
 

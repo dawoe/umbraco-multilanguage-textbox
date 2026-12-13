@@ -20,7 +20,7 @@ With Models Builder, the generated property is a `string`:
 The language being viewed is the culture of the current request: the culture of the domain the page is served on
 (set under **Culture and Hostnames**), or the culture you set yourself on the variation context. The value is:
 
-- the text the editor entered for that language;
+- the text the editor entered for that language, as it is stored (text of only spaces comes back as those spaces);
 - `""` (an empty string, never `null`) when that language has no text, when the property is empty, and when the
   stored value cannot be read (corrupt data, which is also logged as a warning with the property alias).
 
@@ -40,7 +40,9 @@ The culture is matched case-insensitively, so a value stored as `nl-nl` is found
 - the property is empty (never filled in, or `[]`);
 - the stored value cannot be read.
 
-So `HasValue()` and `Value<string>()` agree: when `HasValue()` is `false` there is nothing to show.
+Text of only spaces counts as no value for `HasValue()`, but `Value<string>()` returns the stored spaces as they
+are (the editor can store them when another language has text). So decide whether to render with `HasValue()`, not
+by comparing `Value<string>()` with `""`.
 
 ```cshtml
 @if (Model.HasValue("title"))

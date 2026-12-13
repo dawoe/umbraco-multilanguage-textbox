@@ -7,8 +7,9 @@ Guidance for Claude Code when working in this repository.
 `Our.Umbraco.MultilanguageTextbox` is an Umbraco 18 (.NET 10) package: a property editor that shows one text field
 per language of the site. The editor stores one JSON array of `{ "culture": "...", "text": "..." }` for all
 languages (the property itself is invariant). Views read it through a value converter that returns the `string` of
-the language being viewed (`""` when that language has no text, no fallback), and `HasValue()` answers for that
-language too. The Delivery API returns the string for the `Accept-Language` culture, or `null` when that culture has
+the language being viewed, as stored (`""` when that language has no entry or no text, no fallback). `HasValue()`
+answers for that language too and treats text of only spaces as no value (while `Value<string>()` returns those
+spaces as stored). The Delivery API returns the string for the `Accept-Language` culture, or `null` when that culture has
 no text. Three NuGet packages come out of this repository: `Our.Umbraco.MultilanguageTextbox` (entry, depends on the
 other two), `.Core` and `.UI`. **A behaviour change updates the docs in the same change.**
 
@@ -81,8 +82,8 @@ Branches:
   `tests/delivery-api.spec.ts`, `tests/data-type.spec.ts`, `tests/editor.spec.ts`) and `scripts/seed.ts`; not in
   the slnx
 - `test-sites/Website-V18/`: the Umbraco 18 test site (Umbraco 18.3.2, the Clean starter kit) with a committed
-  scenario database, in the solution, never packed. `test-sites/Website-V17/` is kept on disk and is not part of
-  this branch's solution
+  scenario database, in the solution, never packed. `test-sites/Website-V17/` is committed in git but is not part of
+  the solution (it is not built by CI)
 - `src/assets/readme.md`: the NuGet readme (packed as `readme.md`; uses absolute GitHub links because nuget.org renders
   it)
 - `icon/icon.png`: the package icon. `images/`: the screenshots used by the README and the marketplace listing. Keep
@@ -96,25 +97,23 @@ Branches:
 
 ## Build and test
 
+Every command below runs from the repository root, top to bottom (the `( cd ... )` subshells return to the root).
+
 ```bash
 # Client. dotnet build does NOT build the client: run npm run build before dotnet build or pack,
 # otherwise the packages and the test site get a stale (or no) App_Plugins output.
-cd src/code/Our.Umbraco.MultilanguageTextbox.UI.Client
-npm ci
-npm test          # Vitest (vitest run)
-npm run build     # tsc && vite build
+(cd src/code/Our.Umbraco.MultilanguageTextbox.UI.Client && npm ci && npm test && npm run build)
+#   npm test = Vitest (vitest run); npm run build = tsc && vite build
 
-# .NET (unit and integration tests)
-cd src
-dotnet restore
-dotnet build
-dotnet test
+# .NET (unit and integration tests); src/ holds the slnx
+dotnet restore src
+dotnet build src
+dotnet test src
 
-# Pack: from src/, after npm run build, WITHOUT --no-build (NETSDK1085 at solution level), then check the packages.
-# Run check-package.ps1 with pwsh from the repo root (Git Bash mangles /p: arguments).
-cd src
-dotnet pack -c Release -o <output dir>
-pwsh .github/scripts/check-package.ps1 -PackageDirectory <output dir>
+# Pack: after npm run build, WITHOUT --no-build (NETSDK1085 at solution level), then check the packages.
+# Use an absolute output dir. Run check-package.ps1 with pwsh (Git Bash mangles /p: arguments).
+dotnet pack src -c Release -o <absolute output dir>
+pwsh .github/scripts/check-package.ps1 -PackageDirectory <absolute output dir>
 ```
 
 Documentation checks (from the repo root, in pwsh; CI runs both in `pr-validation.yml`):
@@ -135,8 +134,7 @@ Public docs do not link to `docs/superpowers/`.
 `ASPNETCORE_ENVIRONMENT=Development`, database `umbraco/Data/Umbraco.sqlite.db`.
 
 ```bash
-cd test-sites/Website-V18
-dotnet run --launch-profile Website-V18
+dotnet run --project test-sites/Website-V18 --launch-profile Website-V18
 ```
 
 Backoffice: `https://localhost:44350/umbraco`. The login is the test site's unattended install user in
@@ -157,10 +155,9 @@ key.
 
 ```bash
 # the site must be running (see above), with a client build from npm run build
-cd src/test/Our.Umbraco.MultilanguageTextbox.E2E
-cp .env.example .env        # test-only values (UMBRACO_URL, UMBRACO_USER_LOGIN, UMBRACO_USER_PASSWORD)
-npm ci && npx playwright install chromium
-npm run test:e2e            # also test:e2e:ui and test:e2e:debug
+# .env holds test-only values (UMBRACO_URL, UMBRACO_USER_LOGIN, UMBRACO_USER_PASSWORD); copy it once
+(cd src/test/Our.Umbraco.MultilanguageTextbox.E2E && cp -n .env.example .env && npm ci && npx playwright install chromium)
+(cd src/test/Our.Umbraco.MultilanguageTextbox.E2E && npm run test:e2e)   # also test:e2e:ui and test:e2e:debug
 ```
 
 Local runs read `.env` (see `.env.example`); CI passes the same values as environment variables. Node 24 is required
@@ -226,8 +223,8 @@ Needed after an Umbraco upgrade that the committed database cannot migrate by it
 (A pure Umbraco minor upgrade needs no rebuild: start the site and `UpgradeUnattended` migrates the database; then
 discard the noise and commit the database deliberately.) From the repository root, with no site running:
 
-1. Build the client: `cd src/code/Our.Umbraco.MultilanguageTextbox.UI.Client && npm ci && npm run build`.
-2. Prepare the E2E project once: `cd src/test/Our.Umbraco.MultilanguageTextbox.E2E && cp .env.example .env && npm ci && npx playwright install chromium`.
+1. Build the client: `(cd src/code/Our.Umbraco.MultilanguageTextbox.UI.Client && npm ci && npm run build)`.
+2. Prepare the E2E project once: `(cd src/test/Our.Umbraco.MultilanguageTextbox.E2E && cp .env.example .env && npm ci && npx playwright install chromium)`.
 3. Delete the database and the temp folder (leave `umbraco/Data/backup` alone if you have one):
    `rm -rf test-sites/Website-V18/umbraco/Data/Umbraco.sqlite.db* test-sites/Website-V18/umbraco/Data/TEMP`.
 4. `dotnet build test-sites/Website-V18`, then start it:
@@ -235,7 +232,8 @@ discard the noise and commit the database deliberately.) From the repository roo
    The unattended install creates the admin user and the Clean starter kit content.
 5. Wait for `"serverStatus":"Run"` from `/umbraco/management/api/v1/server/status` (about 10 seconds; it says
    `"Upgrading"` first). Do not go on at a plain 200.
-6. In the E2E folder: `npx playwright test --project setup` (creates `.auth/user.json`), then `npm run seed`. The seed
+6. `(cd src/test/Our.Umbraco.MultilanguageTextbox.E2E && npx playwright test --project setup && npm run seed)`
+   (the setup project creates `.auth/user.json`). The seed
    prints `Seeded "MLTB Test" (<id>) at /mltb-en/, /mltb-nl/, /mltb-fr/`.
 7. Stop the site (the `dotnet run` process and its child `Website-V18.exe`; only the processes you started). Killing
    the process leaves a WAL that is not checkpointed. Fold it in so that no `-wal`/`-shm` remains:
