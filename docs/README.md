@@ -5,16 +5,17 @@ site. Editors fill in the text for each language in one property, and your views
 of the language being viewed. A typical use is the alt text of an image in the media library, which has no language
 variants of its own.
 
-It supports **Umbraco 18.x** on **.NET 10**.
+It supports **Umbraco 19.x** on **.NET 11**.
 
 ## Which version do I need?
 
-The package exists for Umbraco 13, 17 and 18, each with the same major version number. There is no package for
+The package exists for Umbraco 13, 17, 18 and 19, each with the same major version number. There is no package for
 Umbraco 14, 15 or 16.
 
 | Your Umbraco version | Package version | Documentation |
 |---|---|---|
-| 18.x | 18.x | This documentation |
+| 19.x | 19.x | This documentation |
+| 18.x | 18.x | [README for 18.x](https://github.com/dawoe/umbraco-multilanguage-textbox/blob/v18/develop/README.md) |
 | 17.x | 17.x | [README for 17.x](https://github.com/dawoe/umbraco-multilanguage-textbox/blob/v17/develop/README.md) |
 | 14.x, 15.x, 16.x | none | |
 | 13.x | 13.x | [README for 13.x](https://github.com/dawoe/umbraco-multilanguage-textbox/blob/v13/develop/README.md) |

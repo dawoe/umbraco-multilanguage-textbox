@@ -7,7 +7,7 @@ so existing data types and content keep working without a migration.
 ## From Umbraco 13
 
 When you upgrade a site from Umbraco 13, update the package to the version for your new Umbraco version: 17.x for
-Umbraco 17, 18.x for Umbraco 18. There is no package for Umbraco 14, 15 or 16 (see
+Umbraco 17, 18.x for Umbraco 18, 19.x for Umbraco 19. There is no package for Umbraco 14, 15 or 16 (see
 [Which version do I need?](README.md#which-version-do-i-need)). The package runs no migration and you do not need to
 recreate data types or re-enter content.
 
@@ -29,6 +29,12 @@ return the same Delivery API output. There is no need to convert one kind into t
 Umbraco 13 stored an entry for every language, with `""` for the languages without text. These values are read as
 they are: a language with `""` has no text, so `Value<string>()` returns `""` and, from 18.1.0, `HasValue()` is
 `false` for it (see below).
+
+## 19.0.0
+
+The package now targets Umbraco 19 and .NET 11: update the site to Umbraco 19 first, then the package to 19.x. For
+Umbraco 18 keep the 18.x package. Nothing else changes: the stored value, the aliases, the data type configuration,
+the rendering, `HasValue()` and the Delivery API output are the same as in 18.1.0.
 
 ## 18.1.0
 

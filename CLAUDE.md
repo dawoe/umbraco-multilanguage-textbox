@@ -4,7 +4,7 @@ Guidance for Claude Code when working in this repository.
 
 ## Project overview
 
-`Our.Umbraco.MultilanguageTextbox` is an Umbraco 18 (.NET 10) package: a property editor that shows one text field
+`Our.Umbraco.MultilanguageTextbox` is an Umbraco 19 (.NET 11) package: a property editor that shows one text field
 per language of the site. The editor stores one JSON array of `{ "culture": "...", "text": "..." }` for all
 languages (the property itself is invariant). Views read it through a value converter that returns the `string` of
 the language being viewed, as stored (`""` when that language has no entry or no text, no fallback). `HasValue()`
@@ -35,15 +35,18 @@ Specs and plans (`docs/superpowers/`, internal, not public documentation):
 - Plan: `docs/superpowers/plans/2026-12-12-solution-restructure.md`
 - Package baseline: `docs/superpowers/plans/2026-12-12-package-baseline.txt` (the three packages' IDs, version and
   dependencies from before the restructure)
+- Spec and plan for Umbraco 19 support (the `v18/*` cut-off, net11.0, `Website-V19`):
+  `docs/superpowers/specs/2026-12-13-umbraco-19-support-design.md`, `docs/superpowers/plans/2026-12-13-umbraco-19-support.md`
 
 The restructure landed as five stacked pull requests into `develop` (layout and pipelines; unit and integration
 tests; Vitest and E2E; client improvements; docs). The spec and plan record why things are the way they are.
 
 Branches:
 
-- `develop` is the default and integration branch for the newest Umbraco major (now 18). `master` is the release
+- `develop` is the default and integration branch for the newest Umbraco major (now 19). `master` is the release
   branch. Feature branches are named `feature/<slug>` and branch off `develop`.
-- The older lines live on `v17/develop` (Umbraco 17, package 17.x) and `v13/develop` (Umbraco 13, package 13.x);
+- The older lines live on `v18/develop` (Umbraco 18, package 18.x, released from `v18/master`), `v17/develop`
+  (Umbraco 17, package 17.x) and `v13/develop` (Umbraco 13, package 13.x);
   older `v2`, `v10`, `v11` and `v12` branches exist on the remote. Fixes are cherry-picked between the lines where
   they apply.
 - Beta: a push to `develop` runs `beta-release.yml` and publishes to MyGet (feed `dawoe-umbraco`, secret
@@ -81,9 +84,10 @@ Branches:
 - `src/test/Our.Umbraco.MultilanguageTextbox.E2E/`: Playwright tests (`tests/frontend.spec.ts`,
   `tests/delivery-api.spec.ts`, `tests/data-type.spec.ts`, `tests/editor.spec.ts`) and `scripts/seed.ts`; not in
   the slnx
-- `test-sites/Website-V18/`: the Umbraco 18 test site (Umbraco 18.3.2, the Clean starter kit) with a committed
-  scenario database, in the solution, never packed. `test-sites/Website-V17/` is committed in git but is not part of
-  the solution (it is not built by CI)
+- `test-sites/Website-V19/`: the Umbraco 19 test site (Umbraco 19.0.0, the Clean starter kit 19.0.0-rc04, the only
+  Clean release for 19 so far) with a committed scenario database, in the solution, never packed.
+  `test-sites/Website-V18/` and `test-sites/Website-V17/` are committed in git but are not part of the solution (they
+  are not built by CI; the 18 site lives on in `v18/develop`)
 - `src/assets/readme.md`: the NuGet readme (packed as `readme.md`; uses absolute GitHub links because nuget.org renders
   it)
 - `icon/icon.png`: the package icon. `images/`: the screenshots used by the README and the marketplace listing. Keep
@@ -130,15 +134,15 @@ Public docs do not link to `docs/superpowers/`.
 
 ## Test site
 
-`test-sites/Website-V18/` has one launch profile, `Website-V18`, on `https://localhost:44350` (http `24709`),
+`test-sites/Website-V19/` has one launch profile, `Website-V19`, on `https://localhost:44350` (http `24709`),
 `ASPNETCORE_ENVIRONMENT=Development`, database `umbraco/Data/Umbraco.sqlite.db`.
 
 ```bash
-dotnet run --project test-sites/Website-V18 --launch-profile Website-V18
+dotnet run --project test-sites/Website-V19 --launch-profile Website-V19
 ```
 
 Backoffice: `https://localhost:44350/umbraco`. The login is the test site's unattended install user in
-`test-sites/Website-V18/appsettings.Development.json` (the same values are in the E2E project's `.env.example`):
+`test-sites/Website-V19/appsettings.Development.json` (the same values are in the E2E project's `.env.example`):
 throwaway values for local databases only. Do not copy them into other files or docs, and never reuse them anywhere
 real.
 
@@ -177,7 +181,7 @@ Local runs read `.env` (see `.env.example`); CI passes the same values as enviro
 
 ## The scenario (committed database)
 
-The database `test-sites/Website-V18/umbraco/Data/Umbraco.sqlite.db` is **committed** (`.gitattributes` marks
+The database `test-sites/Website-V19/umbraco/Data/Umbraco.sqlite.db` is **committed** (`.gitattributes` marks
 `*.sqlite.db` binary; `-wal` and `-shm` are gitignored). It holds the Clean starter kit content (published) plus the
 scenario every E2E test relies on. The names are exact:
 
@@ -190,12 +194,13 @@ scenario every E2E test relies on. The names are exact:
 - Media type `mltbImage` ("MLTB Image") with `altText`; media `MLTB Image` with only Dutch alt text (`Alt NL`).
 - Template and document type `mltbTestPage` ("MLTB Test Page", invariant, allowed at root) with the properties
   `title`, `intro` (text area), `requiredLanguages` (mandatory languages), `legacy` (upgraded), `empty`,
-  `mandatoryText` (property mandatory) and `image` (Media Picker).
+  `mandatoryText` (property mandatory) and `image` (Single Media Picker, `Umbraco.MediaPicker.Single`: in Umbraco 19
+  the Media Picker, `Umbraco.MediaPicker3`, always picks several items).
 - Published document `MLTB Test` at the root with the domains `/mltb-en` (en-US), `/mltb-nl` (nl-NL) and `/mltb-fr`
   (fr-BE). `title` is Hello / Hallo / Bonjour; `intro` only English; `requiredLanguages` and `legacy` English and
   Dutch; `empty` has no value; `mandatoryText` only English; `image` is `MLTB Image`. `scripts/seed.ts` has the exact
   values.
-- The view `test-sites/Website-V18/Views/mltbTestPage.cshtml` renders every property as
+- The view `test-sites/Website-V19/Views/mltbTestPage.cshtml` renders every property as
   `<span id="<alias>" data-has-value="true|false">@(Model.Value<string>("<alias>"))</span>`, plus `#altText` from
   the picked media. Razor needs the `@( ... )` form: a plain `@Model.Value<string>(...)` reads `<string>` as an HTML
   tag and does not compile.
@@ -207,9 +212,9 @@ Running the site changes the repository: the `.sqlite.db` (runtime rows) and `ap
 and `Views/xMLSitemap.cshtml` (BOM and final newline only). Never commit these incidental changes. Restore them:
 
 ```bash
-git checkout -- test-sites/Website-V18/appsettings.json test-sites/Website-V18/umbraco/Data/Umbraco.sqlite.db
-git checkout -- test-sites/Website-V18/Views/Author.cshtml test-sites/Website-V18/Views/master.cshtml test-sites/Website-V18/Views/xMLSitemap.cshtml
-rm -f test-sites/Website-V18/umbraco/Data/Umbraco.sqlite.db-wal test-sites/Website-V18/umbraco/Data/Umbraco.sqlite.db-shm
+git checkout -- test-sites/Website-V19/appsettings.json test-sites/Website-V19/umbraco/Data/Umbraco.sqlite.db
+git checkout -- test-sites/Website-V19/Views/Author.cshtml test-sites/Website-V19/Views/master.cshtml test-sites/Website-V19/Views/xMLSitemap.cshtml
+rm -f test-sites/Website-V19/umbraco/Data/Umbraco.sqlite.db-wal test-sites/Website-V19/umbraco/Data/Umbraco.sqlite.db-shm
 ```
 
 Delete the -wal and -shm files after the checkout: a stale WAL next to a restored database is replayed into it, so
@@ -226,25 +231,25 @@ discard the noise and commit the database deliberately.) From the repository roo
 1. Build the client: `(cd src/code/Our.Umbraco.MultilanguageTextbox.UI.Client && npm ci && npm run build)`.
 2. Prepare the E2E project once: `(cd src/test/Our.Umbraco.MultilanguageTextbox.E2E && cp .env.example .env && npm ci && npx playwright install chromium)`.
 3. Delete the database and the temp folder (leave `umbraco/Data/backup` alone if you have one):
-   `rm -rf test-sites/Website-V18/umbraco/Data/Umbraco.sqlite.db* test-sites/Website-V18/umbraco/Data/TEMP`.
-4. `dotnet build test-sites/Website-V18`, then start it:
-   `dotnet run --no-build --project test-sites/Website-V18 --launch-profile Website-V18`.
+   `rm -rf test-sites/Website-V19/umbraco/Data/Umbraco.sqlite.db* test-sites/Website-V19/umbraco/Data/TEMP`.
+4. `dotnet build test-sites/Website-V19`, then start it:
+   `dotnet run --no-build --project test-sites/Website-V19 --launch-profile Website-V19`.
    The unattended install creates the admin user and the Clean starter kit content.
 5. Wait for `"serverStatus":"Run"` from `/umbraco/management/api/v1/server/status` (about 10 seconds; it says
    `"Upgrading"` first). Do not go on at a plain 200.
 6. `(cd src/test/Our.Umbraco.MultilanguageTextbox.E2E && npx playwright test --project setup && npm run seed)`
    (the setup project creates `.auth/user.json`). The seed
    prints `Seeded "MLTB Test" (<id>) at /mltb-en/, /mltb-nl/, /mltb-fr/`.
-7. Stop the site (the `dotnet run` process and its child `Website-V18.exe`; only the processes you started). Killing
+7. Stop the site (the `dotnet run` process and its child `Website-V19.exe`; only the processes you started). Killing
    the process leaves a WAL that is not checkpointed. Fold it in so that no `-wal`/`-shm` remains:
-   `python -c "import sqlite3;c=sqlite3.connect('test-sites/Website-V18/umbraco/Data/Umbraco.sqlite.db');print(c.execute('pragma integrity_check').fetchall(), c.execute('pragma wal_checkpoint(TRUNCATE)').fetchall());c.close()"`
-8. Delete `test-sites/Website-V18/umbraco/Data/TEMP` (so caches rebuild from the database, as in a fresh clone), start
+   `python -c "import sqlite3;c=sqlite3.connect('test-sites/Website-V19/umbraco/Data/Umbraco.sqlite.db');print(c.execute('pragma integrity_check').fetchall(), c.execute('pragma wal_checkpoint(TRUNCATE)').fetchall());c.close()"`
+8. Delete `test-sites/Website-V19/umbraco/Data/TEMP` (so caches rebuild from the database, as in a fresh clone), start
    the site again, wait for `"Run"`, and check `/mltb-nl/` (`#title` `Hallo`, `#intro` empty with
    `data-has-value="false"`, `#altText` `Alt NL`), `/mltb-en/` (`#title` `Hello`, `#altText`
    `data-has-value="false"`) and the Delivery API item with `Accept-Language: fr-BE` (`"title":"Bonjour"`,
    `"intro":null`). Stop it, and checkpoint again as in step 7.
 9. Discard the noise (see above, but keep the new database), then
-   `git add test-sites/Website-V18/umbraco/Data/Umbraco.sqlite.db` by exact path. The `appsettings.json` checkout
+   `git add test-sites/Website-V19/umbraco/Data/Umbraco.sqlite.db` by exact path. The `appsettings.json` checkout
    keeps the committed Delivery API block `Umbraco:CMS:DeliveryApi { Enabled, PublicAccess }`.
 
 The seed (`scripts/seed.ts`) is not idempotent: it refuses to run when `MLTB Test` exists. If a seed run fails, stop
@@ -254,7 +259,7 @@ the site, delete the database (`Umbraco.sqlite.db*`) and start over from step 3.
 
 ## Packing facts
 
-- Three nupkgs: the entry package (depends on Core and UI), `.Core` (`lib/net10.0` dll) and `.UI` (`lib/net10.0` dll
+- Three nupkgs: the entry package (depends on Core and UI), `.Core` (`lib/net11.0` dll) and `.UI` (`lib/net11.0` dll
   and `staticwebassets/App_Plugins/multilanguagetextbox/` with `umbraco-package.json`, `entry-point.js` and the
   `en`/`nl` localisation chunks).
 - Every package contains `icon.png` (from `icon/icon.png`) and `readme.md` (`PackageReadmeFile`, packed from
@@ -266,8 +271,8 @@ the site, delete the database (`Umbraco.sqlite.db*`) and start over from step 3.
   dependencies, `icon.png` and `readme.md` in all three, no `localhost` in the shipped client bundle, and that the
   `umbraco-package.json` version and the entry point's `?v=` equal `VersionPrefix`. Keep the version in
   `src/Directory.Build.props` (`AssemblyVersion`, `VersionPrefix`, `InformationalVersion`) and
-  `public/umbraco-package.json` (`version` and `?v=`) in step. The current version is 18.1.0; the consumer range is
-  `Umbraco.Cms.Web.Website` `[18.0.0,19.0.0)`.
+  `public/umbraco-package.json` (`version` and `?v=`) in step. The current version is 19.0.0; the consumer range is
+  `Umbraco.Cms.Web.Website` `[19.0.0,20.0.0)`.
 - Verify packing changes in a fresh clone (`git clone` of the local repository into a temp folder): a stale `obj/` can
   hide a broken setup.
 
@@ -281,7 +286,7 @@ the site, delete the database (`Umbraco.sqlite.db*`) and start over from step 3.
 - Editor texts go through the localization keys in `src/lang/en.ts` and `src/lang/nl.ts` (section
   `multilanguageTextbox`); add a key to both.
 - Test pinned versions: the test site, `Umbraco.Cms.Tests.Integration` and `@umbraco-cms/acceptance-test-helpers`
-  pin the same Umbraco version (18.3.2); the client uses `@umbraco-cms/backoffice` `~18.3.2`.
+  pin the same Umbraco version (19.0.0); the client uses `@umbraco-cms/backoffice` `~19.0.0`.
 - Move files with `git mv`.
 - A behaviour change (stored value, rendering, `HasValue()`, Delivery API, editor behaviour) updates `docs/` in the
   same change, and `docs/upgrading.md` when it changes what an existing site sees.
