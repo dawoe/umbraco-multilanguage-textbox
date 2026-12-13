@@ -6,6 +6,7 @@ import {
     property,
     state,
     repeat,
+    live,
 } from '@umbraco-cms/backoffice/external/lit';
 import { UmbLitElement } from '@umbraco-cms/backoffice/lit-element';
 import { UmbChangeEvent } from '@umbraco-cms/backoffice/event';
@@ -18,6 +19,7 @@ import {
     type UmbLanguageDetailModel,
 } from '@umbraco-cms/backoffice/language';
 import {
+    UMB_VALIDATION_EMPTY_LOCALIZATION_KEY,
     UmbFormControlMixin,
     type UmbFormControlMixinElement,
 } from '@umbraco-cms/backoffice/validation';
@@ -64,9 +66,12 @@ export default class MultilanguageTextboxEditorUIElement
     @property({ type: Boolean, reflect: true })
     public readonly = false;
 
-    /** Set by the parent property element to override the default mandatory message. */
+    /**
+     * Set by the parent property element to override the default mandatory message. Defaults to Umbraco's own
+     * "empty value" localization key, which the validation message element translates.
+     */
     @property({ type: String })
-    public mandatoryMessage = 'This field is required.';
+    public mandatoryMessage: string = UMB_VALIDATION_EMPTY_LOCALIZATION_KEY;
 
     @state()
     private _languages: UmbLanguageDetailModel[] = [];
@@ -127,7 +132,7 @@ export default class MultilanguageTextboxEditorUIElement
 
     #missingMandatoryLanguagesMessage(): string {
         const names = this.#missingMandatoryLanguages().map((l) => l.name).join(', ');
-        return `The following mandatory language(s) are required: ${names}`;
+        return this.localize.term('multilanguageTextbox_mandatoryLanguagesMissing', names);
     }
 
     #getTextFor(culture: string): string {
@@ -154,7 +159,7 @@ export default class MultilanguageTextboxEditorUIElement
 
     override render() {
         if (this._languages.length === 0) {
-            return html`<em>Loading languages...</em>`;
+            return html`<em>${this.localize.term('multilanguageTextbox_loadingLanguages')}</em>`;
         }
 
         return html`
@@ -183,7 +188,7 @@ export default class MultilanguageTextboxEditorUIElement
                     ? html`
                           <uui-textarea
                               id=${id}
-                              .value=${value}
+                              .value=${live(value)}
                               ?required=${required}
                               ?readonly=${this.readonly}
                               @input=${(e: Event) => this.#onInput(language.unique, e)}
@@ -192,7 +197,7 @@ export default class MultilanguageTextboxEditorUIElement
                     : html`
                           <uui-input
                               id=${id}
-                              .value=${value}
+                              .value=${live(value)}
                               ?required=${required}
                               ?readonly=${this.readonly}
                               @input=${(e: Event) => this.#onInput(language.unique, e)}

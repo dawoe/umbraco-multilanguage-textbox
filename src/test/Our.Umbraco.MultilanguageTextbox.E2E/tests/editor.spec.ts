@@ -283,6 +283,128 @@ test.describe('own document with a missing mandatory language', () => {
 	});
 });
 
+test.describe('user with Dutch as backoffice language', () => {
+	const USER_GROUP = 'MLTB E2E Dutch';
+	const USER_NAME = 'MLTB E2E Dutch user';
+	const USER_EMAIL = 'mltb-e2e-dutch@example.com';
+	const OWN_DOCUMENT = 'MLTB E2E Dutch';
+	const SEEDED_MANDATORY_LANGUAGES = 'Multilanguage Textbox (mandatory languages)';
+	// The package's Dutch strings (src/lang/nl.ts of the client).
+	const NL = {
+		mandatoryLanguagesMissing: 'De volgende verplichte taal/talen zijn vereist:',
+		settingMandatoryLanguagesLabel: 'Verplichte taal/talen vereisen',
+		settingMandatoryLanguagesDescription:
+			'Maak de verplichte taal/talen vereist. Geldt alleen als de eigenschap niet als verplicht is gemarkeerd.',
+		settingUseTextAreaLabel: 'Tekstgebied gebruiken',
+		settingUseTextAreaDescription: 'Gebruik een tekstgebied in plaats van een tekstinvoerveld.',
+	};
+	let context: BrowserContext | undefined;
+	let page: Page;
+	let documentId: string;
+
+	test.beforeEach(async ({ umbracoApi, browser, baseURL }) => {
+		await umbracoApi.userGroup.ensureNameNotExists(USER_GROUP);
+
+		// requiredLanguages has en-US only: nl-NL (mandatory) is missing.
+		documentId = await createDocument(umbracoApi, OWN_DOCUMENT, {
+			mandatoryText: validValues.mandatoryText,
+			requiredLanguages: texts({ 'en-US': 'Required EN' }),
+		});
+
+		// A group with the content and settings sections that may read, update and publish documents.
+		const userGroup = new UserGroupBuilder()
+			.withName(USER_GROUP)
+			.addSection(ConstantHelper.sectionAliases.content)
+			.addSection(ConstantHelper.sectionAliases.settings)
+			.withDocumentRootAccess(true)
+			.withHasAccessToAllLanguages(true)
+			.addFallbackPermission()
+			.withReadDocumentPermission(true)
+			.withUpdateDocumentPermission(true)
+			.withPublishDocumentPermission(true)
+			.withReadPropertyValueDocumentPermission(true)
+			.withWritePropertyValueDocumentPermission(true)
+			.done()
+			.build();
+		const userGroupId = await umbracoApi.userGroup.create(userGroup);
+
+		// A user in only that group, with Dutch as backoffice language and a password generated for this test run.
+		// Umbraco does not delete a user that has logged in, so afterEach disables it and a later run enables it again.
+		const password = `${randomUUID()}-Aa1!`;
+		const existing = await umbracoApi.user.getByName(USER_NAME);
+		let userId: string;
+		if (existing) {
+			userId = existing.id;
+			expect((await umbracoApi.user.enable([userId])).ok(), 'enable user').toBe(true);
+		} else {
+			userId = await umbracoApi.user.createDefaultUser(USER_NAME, USER_EMAIL, [userGroupId]);
+		}
+		const user = await umbracoApi.user.get(userId);
+		const updated = await umbracoApi.user.update(userId, {
+			email: user.email,
+			userName: user.userName,
+			name: user.name,
+			languageIsoCode: 'nl-NL',
+			userGroupIds: [{ id: userGroupId }],
+			documentStartNodeIds: [],
+			hasDocumentRootAccess: false,
+			mediaStartNodeIds: [],
+			hasMediaRootAccess: false,
+		});
+		expect(updated.ok(), `user update answered ${updated.status()}`).toBe(true);
+		const passwordSet = await umbracoApi.user.updatePassword(userId, password);
+		expect(passwordSet.ok(), `change-password answered ${passwordSet.status()}`).toBe(true);
+
+		// Log in as that user in a fresh browser context (no admin storage state).
+		context = await browser.newContext({ baseURL, ignoreHTTPSErrors: true, storageState: undefined });
+		page = await context.newPage();
+		const umbracoUi = new UiHelpers(page);
+		await umbracoUi.goToBackOffice();
+		await umbracoUi.login.enterEmail(USER_EMAIL);
+		await umbracoUi.login.enterPassword(password);
+		await umbracoUi.login.clickLoginButton();
+		await expect(page.locator('umb-backoffice-header')).toBeVisible({ timeout: 30_000 });
+	});
+
+	test.afterEach(async ({ umbracoApi }) => {
+		await context?.close();
+		context = undefined;
+		await umbracoApi.document.ensureNameNotExists(OWN_DOCUMENT);
+		// Delete the user; Umbraco refuses once it has logged in, then it is disabled (no further logins).
+		const user = await umbracoApi.user.getByName(USER_NAME);
+		if (user && !(await umbracoApi.user.delete(user.id)).ok()) {
+			expect((await umbracoApi.user.disable([user.id])).ok(), 'disable user').toBe(true);
+		}
+		await umbracoApi.userGroup.ensureNameNotExists(USER_GROUP);
+	});
+
+	test('labels_in_dutch_for_dutch_user', async ({ umbracoApi }) => {
+		// The data type settings show the Dutch labels and descriptions.
+		const dataType = await umbracoApi.dataType.getByName(SEEDED_MANDATORY_LANGUAGES);
+		await page.goto(`/umbraco/section/settings/workspace/data-type/edit/${dataType.id}`);
+		for (const [alias, label, description] of [
+			['isMandatoryLanguageRequired', NL.settingMandatoryLanguagesLabel, NL.settingMandatoryLanguagesDescription],
+			['useTextArea', NL.settingUseTextAreaLabel, NL.settingUseTextAreaDescription],
+		]) {
+			const setting = page.getByTestId(`property:${alias}`);
+			await expect(setting.locator('uui-toggle'), alias).toBeVisible({ timeout: 30_000 });
+			await expect(setting.locator('umb-property-layout #label'), alias).toHaveText(label);
+			await expect(setting.locator('umb-property-layout #description'), alias).toHaveText(description);
+		}
+
+		// The missing mandatory languages message is in Dutch and names the missing language.
+		await openDocument(page, documentId);
+		await page.getByTestId('workspace-action:Umb.WorkspaceAction.Document.SaveAndPublish').click();
+		await expect(property(page, 'requiredLanguages').locator('umb-property-layout')).toHaveAttribute('invalid', '');
+		const message = validationMessage(page, 'requiredLanguages');
+		await expect(message).toContainText(`${NL.mandatoryLanguagesMissing} Dutch`);
+		await expect(message).not.toContainText('English');
+		await expect(message).not.toContainText('French');
+
+		expect(await umbracoApi.document.isDocumentPublished(documentId)).toBe(false);
+	});
+});
+
 test.describe('user without write access to the property', () => {
 	const USER_GROUP = 'MLTB E2E read-only title';
 	const USER_NAME = 'MLTB E2E read-only user';
@@ -373,9 +495,9 @@ test.describe('user without write access to the property', () => {
 			await expect(titleField, name).toHaveAttribute('readonly', '');
 			await expect(titleField.locator('input'), name).toHaveAttribute('readonly', '');
 
-			// Typing into the field changes nothing. (Focused, not clicked: in read-only mode an #overlay element covers
-			// the field and takes the pointer events.)
-			await titleField.locator('input').focus();
+			// Clicking into the field works (the editor supports read-only, so umb-property draws no overlay over it), but
+			// typing changes nothing.
+			await titleField.locator('input').click();
 			await page.keyboard.type(' typed');
 			await expect(titleField, name).toHaveJSProperty('value', text);
 		}

@@ -49,6 +49,14 @@ API or the database) sees a difference: treat a missing value and an array of em
 When the current user may read but not change the property (for example a granular property value permission with
 read but not write), the editor now shows every language's field read-only and ignores input. Before, the fields were not marked read-only
 and could still be typed in when reached with the keyboard.
+The texts can now also be selected and copied: Umbraco no longer covers a read-only editor with a blocking overlay.
+
+### Backoffice texts in English and Dutch
+
+The editor's texts and the data type settings now follow the user's backoffice language, in English and Dutch
+(other languages fall back to English). A mandatory property left empty now shows Umbraco's own "value cannot be
+empty" message in the user's language, or the property's custom mandatory message when one is set (before: the
+English text "This field is required.").
 
 ### Invalid stored JSON no longer throws
 
