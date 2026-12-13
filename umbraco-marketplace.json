@@ -12,12 +12,12 @@
       {
         "Name": "Yari Marën",
         "Url": "https://github.com/Yinzy00"
-      },     
+      }
     ]
   },
   "Category": "Editor Tools",  
-  "DiscussionForumUrl": "https://our.umbraco.com/packages/backoffice-extensions/multilanguage-textbox/",
-  "DocumentationUrl": "https://github.com/dawoe/umbraco-multilanguage-textbox/blob/develop/README.md",
+  "DiscussionForumUrl": "https://github.com/dawoe/umbraco-multilanguage-textbox/issues",
+  "DocumentationUrl": "https://github.com/dawoe/umbraco-multilanguage-textbox/blob/develop/docs/README.md",
   "LicenseTypes": [ "Free" ],
   "IssueTrackerUrl": "https://github.com/dawoe/umbraco-multilanguage-textbox/issues",  
   "PackageType": "Package",

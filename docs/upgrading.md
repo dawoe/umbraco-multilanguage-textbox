@@ -4,6 +4,31 @@ What changes for an existing site when you update the package. The stored value 
 `{ "culture": "...", "text": "..." }`), the aliases and the data type configuration do not change in these versions,
 so existing data types and content keep working without a migration.
 
+## From Umbraco 13
+
+When you upgrade a site from Umbraco 13, update the package to the version with the same major number as your new
+Umbraco version (see [Which version do I need?](README.md#which-version-do-i-need)). The package runs no migration and
+you do not need to recreate data types or re-enter content.
+
+### Two kinds of data type
+
+After the upgrade a site can have two kinds of Multilanguage Textbox data type side by side:
+
+| Kind | Property editor alias (`EditorAlias`) | Property editor UI alias (`EditorUiAlias`) |
+|---|---|---|
+| Upgraded from Umbraco 13 | `Our.Umbraco.MultilanguageTextbox` | `Our.Umbraco.MultilanguageTextbox` |
+| Created in Umbraco 14 or later | `Umbraco.Plain.Json` | `Our.Umbraco.MultilanguageTextbox` |
+
+Umbraco's own upgrade gives an upgraded data type the UI alias of its property editor. Both kinds open in the same
+editor, keep their settings (`isMandatoryLanguageRequired` and `useTextArea`), render the same text in views and
+return the same Delivery API output. There is no need to convert one kind into the other.
+
+### Content saved in Umbraco 13
+
+Umbraco 13 stored an entry for every language, with `""` for the languages without text. These values are read as
+they are: a language with `""` has no text, so `Value<string>()` returns `""` and, from 18.1.0, `HasValue()` is
+`false` for it (see below).
+
 ## 18.1.0
 
 ### `HasValue()` answers for the language being viewed
@@ -47,9 +72,9 @@ API or the database) sees a difference: treat a missing value and an array of em
 ### Read-only fields
 
 When the current user may read but not change the property (for example a granular property value permission with
-read but not write), the editor now shows every language's field read-only and ignores input. Before, the fields were not marked read-only
-and could still be typed in when reached with the keyboard.
-The texts can now also be selected and copied: Umbraco no longer covers a read-only editor with a blocking overlay.
+read but not write), the editor now shows every language's field read-only and ignores input. Before, the fields were
+not marked read-only and could still be typed in when reached with the keyboard. The texts can now also be selected
+and copied: Umbraco no longer covers a read-only editor with a blocking overlay.
 
 ### Backoffice texts in English and Dutch
 

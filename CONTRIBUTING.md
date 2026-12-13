@@ -15,8 +15,8 @@ The issue tracker is the preferred channel for [bug reports](#bugs),
 [features requests](#features) and [submitting pull
 requests](#pull-requests), but please respect the following restrictions:
 
-* Please **do not** use the issue tracker for personal support requests (use
-  [Our Umbraco](https://our.umbraco.com/packages/backoffice-extensions/multilanguage-textbox/) or Twitter).
+* Please **do not** use the issue tracker for personal support requests (read the
+  [documentation](docs/README.md), or ask on Twitter).
 
 * Please **do not** derail or troll issues. Keep the discussion on topic and
   respect the opinions of others.
