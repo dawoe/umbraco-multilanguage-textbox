@@ -59,6 +59,9 @@ See the [documentation](docs/README.md):
 - `HasValue()` and the Delivery API answer for the language being viewed: no text in that language means no value
   (`null` in the Delivery API)
 - Nothing is stored when every language is empty
+- Fallback arguments (`Fallback.ToDefaultValue`, `Fallback.ToAncestors`) now apply when the viewed language has no text
+- The editor matches the stored culture case-insensitively
+- The converted text is never cached, so one language's text cannot be served for another
 - Read-only fields for users who may not change the property
 - The editor and its settings in English and Dutch
 - A stored value that is not valid JSON renders empty and logs a warning instead of throwing

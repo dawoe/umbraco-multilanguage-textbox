@@ -43,8 +43,15 @@ language being viewed (the variation context's culture). `HasValue()` now answer
   or only spaces, and when the property is empty (never set, `[]`) or its stored value cannot be read. Values saved
   by Umbraco 13 (every language present, unused ones as `""`) behave the same way: empty languages have no value.
 
-What you see from `Value<string>(...)` does not change: the viewed language's text, or `""`. There is still no
-fallback to the default language.
+What you see from `Value<string>(...)` without a `fallback:` argument does not change: the viewed language's text, or
+`""`. Language fallback (`Fallback.ToLanguage`) still does not apply, because the property is invariant.
+
+Umbraco only uses the converter's value when `HasValue()` is `true`; otherwise `Value<T>(alias, culture, segment,
+fallback, defaultValue)` consults the published value fallback. Before, `HasValue()` was almost always `true`, so
+`Fallback.ToDefaultValue` and `Fallback.ToAncestors` never took effect. Now views that pass
+`fallback: Fallback.ToDefaultValue` or `Fallback.ToAncestors` get that fallback whenever the viewed language has no
+text. For example, `image.Value<string>("altText", fallback: Fallback.ToDefaultValue, defaultValue: image.Name)`
+used to render `""` and now renders the name, and a `Fallback.ToAncestors` lookup now walks up to the ancestors.
 
 Check views that relied on `HasValue()` being `true` while the viewed language had no text, for example to render
 an element that then turned out empty.
@@ -69,6 +76,17 @@ Check API clients that compare the value with `""`: treat `null` and `""` alike.
 Content saved earlier is not changed until it is edited and saved again. On the site and in the Delivery API both
 forms already behave the same (no value), so only code that reads the raw stored value (for example the Management
 API or the database) sees a difference: treat a missing value and an array of empty texts alike.
+
+### The converted text is never cached
+
+The property value converter now uses `PropertyCacheLevel.None`: the converted text is not cached, so the text of one
+language can never be served for another. The value is read from the stored JSON on each access.
+
+### Culture matching in the editor
+
+The backoffice editor matches the stored culture case-insensitively. Before, a value stored as `nl-nl` showed an empty
+Dutch field and typing appended a second `nl-NL` entry. Now the stored text shows in the field, and saving rewrites
+that entry's culture to the language's own casing (`nl-NL`).
 
 ### Read-only fields
 

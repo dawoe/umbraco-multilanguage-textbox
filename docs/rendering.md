@@ -24,9 +24,19 @@ The language being viewed is the culture of the current request: the culture of 
 - `""` (an empty string, never `null`) when that language has no text, when the property is empty, and when the
   stored value cannot be read (corrupt data, which is also logged as a warning with the property alias).
 
-There is **no fallback** to the default language or to the language fallback set under **Settings**, **Languages**.
-When a language has no text, the result is `""`. If you want a fallback, write it in the view, for example with
-`HasValue()` (below).
+There is **no automatic fallback** to the default language or to the language fallback set under **Settings**,
+**Languages** (the property is invariant, so `Fallback.ToLanguage` does not apply). Without a `fallback:` argument,
+a language without text gives `""`. For a fallback, pass one of Umbraco's built-in fallbacks, which is used when the
+viewed language has no text (`HasValue()` is `false`):
+
+```cshtml
+@(Model.Value<string>("title", fallback: Fallback.ToDefaultValue, defaultValue: "Untitled"))
+```
+
+`Fallback.ToAncestors` works the same way. `Fallback` is
+`Umbraco.Cms.Core.Models.PublishedContent.Fallback`, usually in scope in views; if it is not, add
+`@using Umbraco.Cms.Core.Models.PublishedContent`. You can also write the fallback yourself with `HasValue()`
+(below).
 
 The culture is matched case-insensitively, so a value stored as `nl-nl` is found for the language `nl-NL`.
 
