@@ -1,0 +1,38 @@
+# Upgrading
+
+What changes for an existing site when you update the package. The stored value (a JSON array of
+`{ "culture": "...", "text": "..." }`), the aliases and the data type configuration do not change in these versions,
+so existing data types and content keep working without a migration.
+
+## 18.1.0
+
+### `HasValue()` answers for the language being viewed
+
+The property is invariant: one stored value holds the text of every language, and the text shown is the one for the
+language being viewed (the variation context's culture). `HasValue()` now answers for that language too.
+
+- Before: `HasValue()` was `true` for any stored value except `[]`, even when the language being viewed had no text.
+  On an English page, a media item with only Dutch alt text had a value, and `Value<string>("altText")` was `""`.
+- Now: `HasValue()` is `false` when the language being viewed has no entry in the stored value, or its text is empty
+  or only spaces, and when the property is empty (never set, `[]`) or its stored value cannot be read. Values saved
+  by Umbraco 13 (every language present, unused ones as `""`) behave the same way: empty languages have no value.
+
+What you see from `Value<string>(...)` does not change: the viewed language's text, or `""`. There is still no
+fallback to the default language.
+
+Check views that relied on `HasValue()` being `true` while the viewed language had no text, for example to render
+an element that then turned out empty.
+
+### Delivery API: `null` for a language without text
+
+Umbraco's Delivery API only asks the value converter for a value when `HasValue()` is `true`, and returns `null`
+otherwise. Because of the change above, a property now comes back as `null` (it was `""`) when the requested
+language (`Accept-Language`) has no text, and when the property is empty. A language with text still returns that
+text as a string.
+
+Check API clients that compare the value with `""`: treat `null` and `""` alike.
+
+### Invalid stored JSON no longer throws
+
+A stored value that is not valid JSON used to throw while rendering the view. It now renders as `""`, has no value
+(`HasValue()` is `false`), and logs a warning naming the property alias, so you can find and fix the content.
