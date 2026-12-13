@@ -71,14 +71,17 @@ test.describe('own data type', () => {
 			await expect(toggle(page, alias)).toHaveJSProperty('checked', true);
 		}
 
+		// Wait for the update whatever its status (at most 15 s), then assert it succeeded, so a failed or hung Save
+		// names its status or the wait instead of ending in the test timeout.
 		const saved = page.waitForResponse(
 			(response) =>
 				response.request().method() === 'PUT' &&
-				response.url().endsWith(`/umbraco/management/api/v1/data-type/${dataTypeId}`) &&
-				response.status() === 200,
+				response.url().endsWith(`/umbraco/management/api/v1/data-type/${dataTypeId}`),
+			{ timeout: 15_000 },
 		);
 		await page.getByTestId('workspace-action:Umb.WorkspaceAction.DataType.Save').click();
-		await saved;
+		const response = await saved;
+		expect(response.ok(), `Save answered ${response.status()} ${response.statusText()}`).toBe(true);
 
 		for (const alias of SETTINGS) {
 			await expect.poll(() => storedSetting(umbracoApi, dataTypeId, alias), alias).toBe(true);
