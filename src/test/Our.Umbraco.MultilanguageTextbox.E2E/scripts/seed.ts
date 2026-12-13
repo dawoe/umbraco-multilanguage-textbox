@@ -1,4 +1,4 @@
-// Seeds the scenario the E2E tests rely on into a running Website-V18 site: the languages en-US (default,
+// Seeds the scenario the E2E tests rely on into a running Website-V19 site: the languages en-US (default,
 // mandatory), nl-NL (mandatory) and fr-BE, the four Multilanguage Textbox data types (three of the new kind,
 // one of the upgraded kind), the mltbTestPage template and document type, the mltbImage media type and the
 // "MLTB Image" media item, and the published "MLTB Test" document with the domains /mltb-en, /mltb-nl and
@@ -15,7 +15,7 @@ import { fileURLToPath } from 'url';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const storageState = join(__dirname, '../.auth/user.json');
-const viewPath = join(__dirname, '../../../../test-sites/Website-V18/Views/mltbTestPage.cshtml');
+const viewPath = join(__dirname, '../../../../test-sites/Website-V19/Views/mltbTestPage.cshtml');
 const umbracoUrl = process.env.UMBRACO_URL ?? 'https://localhost:44350';
 
 // The Umbraco testhelpers read the URL when they are loaded, so set it before importing them.
@@ -130,13 +130,19 @@ try {
 		}
 	}
 
-	const mediaPicker = await api.dataType.getByName('Media Picker');
-	if (!mediaPicker || mediaPicker.editorAlias !== 'Umbraco.MediaPicker3') {
-		throw new Error('No "Media Picker" data type (Umbraco.MediaPicker3) found.');
-	}
-	const multiple = mediaPicker.values?.find((value: { alias: string }) => value.alias === 'multiple')?.value;
-	if (multiple === true) {
-		throw new Error('The "Media Picker" data type picks multiple items; the scenario needs a single item.');
+	// The scenario needs a picker of one media item, so the view reads an IPublishedContent. In Umbraco 19 that is
+	// the "Single Media Picker" (Umbraco.MediaPicker.Single); "Media Picker" (Umbraco.MediaPicker3) always picks
+	// several. The default data types sit in folders named after their editor, and api.dataType.getByName can find
+	// a folder instead of the data type, so look it up by its editor.
+	const singleMediaPickerAlias = 'Umbraco.MediaPicker.Single';
+	const mediaPickers = await api.get(`${managementApi}/filter/data-type?take=100&editorAlias=${singleMediaPickerAlias}`);
+	await ensureOk('Finding the "Single Media Picker" data type', mediaPickers);
+	const mediaPickerItem = (await mediaPickers.json()).items.find(
+		(item: { name: string }) => item.name === 'Single Media Picker',
+	);
+	const mediaPicker = mediaPickerItem ? await api.dataType.get(mediaPickerItem.id) : undefined;
+	if (!mediaPicker || mediaPicker.editorAlias !== singleMediaPickerAlias) {
+		throw new Error(`No "Single Media Picker" data type (${singleMediaPickerAlias}) found.`);
 	}
 
 	const templateId = await api.template.create('MLTB Test Page', 'mltbTestPage', readFileSync(viewPath, 'utf8'));
