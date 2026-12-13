@@ -4,6 +4,32 @@ What changes for an existing site when you update the package. The stored value 
 `{ "culture": "...", "text": "..." }`), the aliases and the data type configuration do not change in these versions,
 so existing data types and content keep working without a migration.
 
+## From Umbraco 13
+
+When you upgrade a site from Umbraco 13, update the package to the version for your new Umbraco version: 17.x for
+Umbraco 17, 18.x for Umbraco 18. There is no package for Umbraco 14, 15 or 16 (see
+[Which version do I need?](README.md#which-version-do-i-need)). The package runs no migration and you do not need to
+recreate data types or re-enter content.
+
+### Two kinds of data type
+
+After the upgrade a site can have two kinds of Multilanguage Textbox data type side by side:
+
+| Kind | Property editor alias (`EditorAlias`) | Property editor UI alias (`EditorUiAlias`) |
+|---|---|---|
+| Upgraded from Umbraco 13 | `Our.Umbraco.MultilanguageTextbox` | `Our.Umbraco.MultilanguageTextbox` |
+| Created in Umbraco 14 or later | `Umbraco.Plain.Json` | `Our.Umbraco.MultilanguageTextbox` |
+
+Umbraco's own upgrade gives an upgraded data type the UI alias of its property editor. Both kinds open in the same
+editor, keep their settings (`isMandatoryLanguageRequired` and `useTextArea`), render the same text in views and
+return the same Delivery API output. There is no need to convert one kind into the other.
+
+### Content saved in Umbraco 13
+
+Umbraco 13 stored an entry for every language, with `""` for the languages without text. These values are read as
+they are: a language with `""` has no text, so `Value<string>()` returns `""` and, from 18.1.0, `HasValue()` is
+`false` for it (see below).
+
 ## 18.1.0
 
 ### `HasValue()` answers for the language being viewed
@@ -17,8 +43,15 @@ language being viewed (the variation context's culture). `HasValue()` now answer
   or only spaces, and when the property is empty (never set, `[]`) or its stored value cannot be read. Values saved
   by Umbraco 13 (every language present, unused ones as `""`) behave the same way: empty languages have no value.
 
-What you see from `Value<string>(...)` does not change: the viewed language's text, or `""`. There is still no
-fallback to the default language.
+What you see from `Value<string>(...)` without a `fallback:` argument does not change: the viewed language's text, or
+`""`. Language fallback (`Fallback.ToLanguage`) still does not apply, because the property is invariant.
+
+Umbraco only uses the converter's value when `HasValue()` is `true`; otherwise `Value<T>(alias, culture, segment,
+fallback, defaultValue)` consults the published value fallback. Before, `HasValue()` was almost always `true`, so
+`Fallback.ToDefaultValue` and `Fallback.ToAncestors` never took effect. Now views that pass
+`fallback: Fallback.ToDefaultValue` or `Fallback.ToAncestors` get that fallback whenever the viewed language has no
+text. For example, `image.Value<string>("altText", fallback: Fallback.ToDefaultValue, defaultValue: image.Name)`
+used to render `""` and now renders the name, and a `Fallback.ToAncestors` lookup now walks up to the ancestors.
 
 Check views that relied on `HasValue()` being `true` while the viewed language had no text, for example to render
 an element that then turned out empty.
@@ -44,12 +77,23 @@ Content saved earlier is not changed until it is edited and saved again. On the 
 forms already behave the same (no value), so only code that reads the raw stored value (for example the Management
 API or the database) sees a difference: treat a missing value and an array of empty texts alike.
 
+### The converted text is never cached
+
+The property value converter now uses `PropertyCacheLevel.None`: the converted text is not cached, so the text of one
+language can never be served for another. The value is read from the stored JSON on each access.
+
+### Culture matching in the editor
+
+The backoffice editor matches the stored culture case-insensitively. Before, a value stored as `nl-nl` showed an empty
+Dutch field and typing appended a second `nl-NL` entry. Now the stored text shows in the field, and saving rewrites
+that entry's culture to the language's own casing (`nl-NL`).
+
 ### Read-only fields
 
 When the current user may read but not change the property (for example a granular property value permission with
-read but not write), the editor now shows every language's field read-only and ignores input. Before, the fields were not marked read-only
-and could still be typed in when reached with the keyboard.
-The texts can now also be selected and copied: Umbraco no longer covers a read-only editor with a blocking overlay.
+read but not write), the editor now shows every language's field read-only and ignores input. Before, the fields were
+not marked read-only and could still be typed in when reached with the keyboard. The texts can now also be selected
+and copied: Umbraco no longer covers a read-only editor with a blocking overlay.
 
 ### Backoffice texts in English and Dutch
 

@@ -32,6 +32,14 @@ jobs:
         with:
           dotnet-version: '10.x'
 
+      # One script per step: a failing .ps1 only sets $LASTEXITCODE, and the next script's exit code would overwrite it.
+      - name: Self-test documentation link checker
+        run: ./.github/scripts/tests/check-doc-links.tests.ps1
+
+      # Relative links and anchors in docs/, the README and the NuGet readme.
+      - name: Check documentation links
+        run: ./.github/scripts/check-doc-links.ps1
+
       - name: NPM install
         run: npm ci
         working-directory: src/code/Our.Umbraco.MultilanguageTextbox.UI.Client

@@ -21,6 +21,7 @@
     <PackageProjectUrl>https://github.com/dawoe/umbraco-multilanguage-textbox</PackageProjectUrl>
     <RepositoryUrl>https://github.com/dawoe/umbraco-multilanguage-textbox</RepositoryUrl>
     <PackageIcon>icon.png</PackageIcon>
+    <PackageReadmeFile>readme.md</PackageReadmeFile>
     <PackageIconUrl />
     <Description>This property editor gives you a textbox per configured language in Umbraco. Ideal for managing multilanguage text content on media items.</Description>
     <PackageTags>umbraco</PackageTags>
@@ -46,6 +47,10 @@
 
   <ItemGroup>
     <None Include="$(MSBuildThisFileDirectory)../icon/icon.png">
+      <Pack>True</Pack>
+      <PackagePath></PackagePath>
+    </None>
+    <None Include="$(MSBuildThisFileDirectory)assets/readme.md">
       <Pack>True</Pack>
       <PackagePath></PackagePath>
     </None>
