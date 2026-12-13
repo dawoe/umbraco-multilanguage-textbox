@@ -41,18 +41,19 @@ tests; Vitest and E2E; client improvements; docs). The spec and plan record why 
 
 Branches:
 
-- `develop` is the default and integration branch for the newest Umbraco major (now 18). `master` is the release
-  branch. Feature branches are named `feature/<slug>` and branch off `develop`.
+- This branch, `v18/develop`, is the line for Umbraco 18 (package 18.x); `v18/master` is its release branch.
+  Feature branches for the 18 line branch off `v18/develop`. `develop` (with `master`) is the line for the newest
+  Umbraco major (now 19).
 - The older lines live on `v17/develop` (Umbraco 17, package 17.x) and `v13/develop` (Umbraco 13, package 13.x);
   older `v2`, `v10`, `v11` and `v12` branches exist on the remote. Fixes are cherry-picked between the lines where
   they apply.
-- Beta: a push to `develop` runs `beta-release.yml` and publishes to MyGet (feed `dawoe-umbraco`, secret
-  `MYGET_API_KEY`, version suffix `beta-<run number>`). Release: a `workflow_dispatch` of `release.yml` on `master`
+- Beta: a push to `v18/develop` runs `beta-release.yml` and publishes to MyGet (feed `dawoe-umbraco`, secret
+  `MYGET_API_KEY`, version suffix `beta-<run number>`). Release: a `workflow_dispatch` of `release.yml` on `v18/master`
   publishes to nuget.org with trusted publishing: `NuGet/login` exchanges the job's GitHub OIDC token for a
   short-lived API key. It needs the nuget.org Trusted Publishing policy (owner `dawoe`, repository
   `umbraco-multilanguage-textbox`, workflow file `release.yml`) and the secret `NUGET_USER` (the nuget.org profile
   name), both set up by Dave. There is no stored nuget.org API key; renaming `release.yml` breaks the policy.
-- `pr-validation.yml` runs on pull requests to `develop`: documentation link check, client tests and build, .NET
+- `pr-validation.yml` runs on pull requests to `v18/develop`: documentation link check, client tests and build, .NET
   build and tests, pack and package check, then the E2E tests against the test site. Pushing a feature branch alone
   runs no workflow.
 
@@ -266,7 +267,7 @@ the site, delete the database (`Umbraco.sqlite.db*`) and start over from step 3.
   dependencies, `icon.png` and `readme.md` in all three, no `localhost` in the shipped client bundle, and that the
   `umbraco-package.json` version and the entry point's `?v=` equal `VersionPrefix`. Keep the version in
   `src/Directory.Build.props` (`AssemblyVersion`, `VersionPrefix`, `InformationalVersion`) and
-  `public/umbraco-package.json` (`version` and `?v=`) in step. The current version is 18.1.0; the consumer range is
+  `public/umbraco-package.json` (`version` and `?v=`) in step. The current version is 18.1.1; the consumer range is
   `Umbraco.Cms.Web.Website` `[18.0.0,19.0.0)`.
 - Verify packing changes in a fresh clone (`git clone` of the local repository into a temp folder): a stale `obj/` can
   hide a broken setup.

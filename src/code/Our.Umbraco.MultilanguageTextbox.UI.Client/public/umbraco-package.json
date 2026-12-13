@@ -2,13 +2,13 @@
 {
     "$schema": "../node_modules/@umbraco-cms/backoffice/dist-cms/umbraco-package-schema.json",
     "name": "Multi language textbox",
-    "version": "18.1.0",
+    "version": "18.1.1",
     "extensions": [
         {
             "type": "backofficeEntryPoint",
             "alias": "Our.Umbraco.MultilanguageTextbox.EntryPoint",
             "name": "Multilanguage textbox Entry Point",
-            "js": "/App_Plugins/multilanguagetextbox/entry-point.js?v=18.1.0"
+            "js": "/App_Plugins/multilanguagetextbox/entry-point.js?v=18.1.1"
         }
     ]
 }
