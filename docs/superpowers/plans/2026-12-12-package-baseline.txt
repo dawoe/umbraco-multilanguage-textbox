@@ -1,0 +1,46 @@
+PACKAGE: Our.Umbraco.MultilanguageTextbox
+VERSION: 18.0.0
+DEPENDENCIES:
+  [net10.0]
+    Our.Umbraco.MultilanguageTextbox.Core 18.0.0
+    Our.Umbraco.MultilanguageTextbox.UI 18.0.0
+    Umbraco.Cms.Web.Website [18.0.0, 19.0.0)
+FILES:
+  Our.Umbraco.MultilanguageTextbox.nuspec
+  [Content_Types].xml
+  icon.png
+  lib/net10.0/Our.Umbraco.MultilanguageTextbox.dll
+  lib/net10.0/Our.Umbraco.MultilanguageTextbox.xml
+
+PACKAGE: Our.Umbraco.MultilanguageTextbox.Core
+VERSION: 18.0.0
+DEPENDENCIES:
+  [net10.0]
+    Umbraco.Cms.Web.Website [18.0.0, 19.0.0)
+FILES:
+  Our.Umbraco.MultilanguageTextbox.Core.nuspec
+  [Content_Types].xml
+  icon.png
+  lib/net10.0/Our.Umbraco.MultilanguageTextbox.Core.dll
+  lib/net10.0/Our.Umbraco.MultilanguageTextbox.Core.xml
+
+PACKAGE: Our.Umbraco.MultilanguageTextbox.UI
+VERSION: 18.0.0
+DEPENDENCIES:
+  [net10.0]
+    Umbraco.Cms.Web.Website [18.0.0, 19.0.0)
+FILES:
+  Our.Umbraco.MultilanguageTextbox.UI.nuspec
+  [Content_Types].xml
+  build/Microsoft.AspNetCore.StaticWebAssetEndpoints.props
+  build/Microsoft.AspNetCore.StaticWebAssets.props
+  build/Our.Umbraco.MultilanguageTextbox.UI.props
+  buildMultiTargeting/Our.Umbraco.MultilanguageTextbox.UI.props
+  buildTransitive/Our.Umbraco.MultilanguageTextbox.UI.props
+  icon.png
+  lib/net10.0/Our.Umbraco.MultilanguageTextbox.UI.dll
+  lib/net10.0/Our.Umbraco.MultilanguageTextbox.UI.xml
+  staticwebassets/App_Plugins/multilanguagetextbox/entry-point.js
+  staticwebassets/App_Plugins/multilanguagetextbox/entry-point.js.map
+  staticwebassets/App_Plugins/multilanguagetextbox/umbraco-package.json
+

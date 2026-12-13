@@ -7,12 +7,22 @@ bin/
 node_modules/
 dist/
 
-build/NugetBuild/
-build/NugetCoreBuild/
-build/UmbracoBuild/
 artifacts/
-build/App_Plugins/
 
 src/code/Our.Umbraco.MultilanguageTextbox.UI/wwwroot/App_Plugins/multilanguagetextbox/
 src/code/Our.Umbraco.MultilanguageTextbox.UI.Client/.agents/skills/
 src/code/Our.Umbraco.MultilanguageTextbox.UI.Client/skills-lock.json
+
+test-sites/*/umbraco/Data/TEMP/
+test-sites/*/umbraco/Logs/
+test-sites/*/wwwroot/media/
+src/test/*/umbraco/
+src/test/*/TEMP/
+src/test/*/appsettings-schema*.json
+src/test/*/umbraco-package-schema.json
+**/test-results/
+**/playwright-report/
+src/test/*E2E/.auth/
+
+# Coverlet output
+**/coverage.cobertura.xml

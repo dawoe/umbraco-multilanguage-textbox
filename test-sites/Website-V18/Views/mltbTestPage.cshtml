@@ -1,0 +1,24 @@
+﻿@inherits Umbraco.Cms.Web.Common.Views.UmbracoViewPage
+@{
+    Layout = null;
+
+    var image = Model.Value<IPublishedContent>("image");
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <title>@Model.Name</title>
+</head>
+<body>
+    <h1>@Model.Name</h1>
+
+    <span id="title" data-has-value="@(Model.HasValue("title") ? "true" : "false")">@(Model.Value<string>("title"))</span>
+    <span id="intro" data-has-value="@(Model.HasValue("intro") ? "true" : "false")">@(Model.Value<string>("intro"))</span>
+    <span id="requiredLanguages" data-has-value="@(Model.HasValue("requiredLanguages") ? "true" : "false")">@(Model.Value<string>("requiredLanguages"))</span>
+    <span id="legacy" data-has-value="@(Model.HasValue("legacy") ? "true" : "false")">@(Model.Value<string>("legacy"))</span>
+    <span id="empty" data-has-value="@(Model.HasValue("empty") ? "true" : "false")">@(Model.Value<string>("empty"))</span>
+    <span id="mandatoryText" data-has-value="@(Model.HasValue("mandatoryText") ? "true" : "false")">@(Model.Value<string>("mandatoryText"))</span>
+    <span id="altText" data-has-value="@(image != null && image.HasValue("altText") ? "true" : "false")">@(image?.Value<string>("altText"))</span>
+</body>
+</html>

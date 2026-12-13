@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="../../code/Our.Umbraco.MultilanguageTextbox.Core/Our.Umbraco.MultilanguageTextbox.Core.csproj" />
+  </ItemGroup>
+
+</Project>
