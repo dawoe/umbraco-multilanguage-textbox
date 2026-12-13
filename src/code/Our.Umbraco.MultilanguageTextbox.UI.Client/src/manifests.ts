@@ -3,8 +3,8 @@ import { manifests as EditorManifests } from "./editor/manifests";
 import { manifests as LocalizationManifests } from "./lang/manifests";
 
 export function registerManifest(registry: UmbBackofficeExtensionRegistry) {
-  registry.registerMany([
-    ...LocalizationManifests,
-    ...EditorManifests,
-  ]);
+	registry.registerMany([
+		...LocalizationManifests,
+		...EditorManifests,
+	]);
 }
